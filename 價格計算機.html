@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>輸出物價格計算機</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #17181b;
+    --card-bg: #202227;
+    --input-bg: #2c2f35;
+    --text: #edeef1;
+    --muted: #9aa0ac;
+    --border: #4a4e57;
+    --accent: #7c9eff;
+    --accent-bg: #26314f;
+    --result-bg: #1c3a2b;
+    --result-text: #8fe8ab;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "Microsoft JhengHei", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 32px 16px 64px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 {
+    font-size: 1.5rem;
+    margin: 0 0 8px;
+  }
+  .subtitle {
+    color: var(--muted);
+    margin: 0 0 28px;
+    font-size: 0.95rem;
+  }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .card h2 {
+    font-size: 1.1rem;
+    margin: 0 0 4px;
+  }
+  .card .desc {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin: 0 0 20px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  input[type="number"] {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 1rem;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+  input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124, 158, 255, 0.25);
+  }
+  select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 1rem;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+  select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124, 158, 255, 0.25);
+  }
+  .divider {
+    border: none;
+    border-top: 1px dashed var(--border);
+    margin: 20px 0;
+  }
+  .sub-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-top: 4px;
+  }
+  .result-tile {
+    background: var(--result-bg);
+    color: var(--result-text);
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .result-tile .label {
+    font-size: 0.78rem;
+    opacity: 0.85;
+    margin-bottom: 4px;
+  }
+  .result-tile .value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .unit-price-tile {
+    background: var(--accent-bg);
+    color: var(--accent);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 4px 0 16px;
+  }
+  .unit-price-tile .value {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .formula-note {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 16px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>輸出物價格計算機</h1>
+  <p class="subtitle">才數／面積／金額計算，以及依 A 物報價換算 B 物報價</p>
+
+  <div class="card">
+    <h2>才數・面積・金額 計算</h2>
+    <p class="desc">選擇材質後自動帶入預設單價（仍可手動修改），並依材質切換計算方式</p>
+
+    <div class="row">
+      <div>
+        <label for="material1">材質</label>
+        <select id="material1" onchange="onMaterialChange()">
+          <option value="carpet" selected>地毯（才數）</option>
+          <option value="canvas">帆布（才數）</option>
+          <option value="print">彩輸（才數）</option>
+          <option value="truss">TRUSS（公尺）</option>
+          <option value="custom">自訂</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" id="cai-inputs">
+      <div>
+        <label for="len1">長 (cm)</label>
+        <input type="number" id="len1" min="0" step="0.1" oninput="calcBasic()">
+      </div>
+      <div>
+        <label for="wid1">寬 (cm)</label>
+        <input type="number" id="wid1" min="0" step="0.1" oninput="calcBasic()">
+      </div>
+    </div>
+
+    <div class="row" id="meter-inputs" style="display:none">
+      <div>
+        <label for="lenM">長度 (公尺)</label>
+        <input type="number" id="lenM" min="0" step="0.1" oninput="calcBasic()">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label id="price1-label" for="price1">單價 (元/才)</label>
+        <input type="number" id="price1" min="0" step="0.1" value="15" oninput="calcBasic()">
+      </div>
+    </div>
+
+    <div class="results" id="results-cai">
+      <div class="result-tile">
+        <div class="label">才數</div>
+        <div class="value" id="out-cai1">-</div>
+      </div>
+      <div class="result-tile">
+        <div class="label">面積 (m²)</div>
+        <div class="value" id="out-area1">-</div>
+      </div>
+      <div class="result-tile">
+        <div class="label">金額 (元)</div>
+        <div class="value" id="out-amount1">-</div>
+      </div>
+    </div>
+
+    <div class="results" id="results-meter" style="display:none">
+      <div class="result-tile">
+        <div class="label">長度 (公尺)</div>
+        <div class="value" id="out-meter1">-</div>
+      </div>
+      <div class="result-tile">
+        <div class="label">金額 (元)</div>
+        <div class="value" id="out-amount1-meter">-</div>
+      </div>
+    </div>
+
+    <p class="formula-note" id="formula-note1">才數 = 長(cm) × 寬(cm) ÷ 900　｜　面積 = 長(cm) × 寬(cm) ÷ 10000</p>
+  </div>
+
+  <div class="card">
+    <h2>參照 A 物報價，計算 B 物報價</h2>
+    <p class="desc">先輸入 A 物的尺寸與總價，換算出每才單價，再輸入 B 物尺寸推算 B 物報價</p>
+
+    <div class="sub-label">A 物（已知報價）</div>
+    <div class="row">
+      <div>
+        <label for="lenA">長 (cm)</label>
+        <input type="number" id="lenA" min="0" step="0.1" oninput="calcRef()">
+      </div>
+      <div>
+        <label for="widA">寬 (cm)</label>
+        <input type="number" id="widA" min="0" step="0.1" oninput="calcRef()">
+      </div>
+      <div>
+        <label for="totalA">總價 (元)</label>
+        <input type="number" id="totalA" min="0" step="0.1" oninput="calcRef()">
+      </div>
+    </div>
+
+    <div class="unit-price-tile">
+      <div class="label">換算出的每才單價</div>
+      <div class="value" id="out-unitprice">-</div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="sub-label">B 物（欲計算報價）</div>
+    <div class="row">
+      <div>
+        <label for="lenB">長 (cm)</label>
+        <input type="number" id="lenB" min="0" step="0.1" oninput="calcRef()">
+      </div>
+      <div>
+        <label for="widB">寬 (cm)</label>
+        <input type="number" id="widB" min="0" step="0.1" oninput="calcRef()">
+      </div>
+    </div>
+
+    <div class="results">
+      <div class="result-tile">
+        <div class="label">B 物才數</div>
+        <div class="value" id="out-caiB">-</div>
+      </div>
+      <div class="result-tile">
+        <div class="label">B 物報價 (元)</div>
+        <div class="value" id="out-totalB">-</div>
+      </div>
+    </div>
+    <p class="formula-note">每才單價 = A總價 ÷ A才數　｜　B報價 = B才數 × 每才單價</p>
+  </div>
+</div>
+
+<script>
+function fmt(n, digits) {
+  if (!isFinite(n)) return "-";
+  return n.toLocaleString("zh-TW", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+const materialPresets = {
+  carpet: { price: 15, mode: "cai" },
+  canvas: { price: 30, mode: "cai" },
+  print:  { price: 90, mode: "cai" },
+  truss:  { price: 1000, mode: "meter" },
+  custom: { price: 0, mode: "cai" }
+};
+
+function onMaterialChange() {
+  const key = document.getElementById("material1").value;
+  const preset = materialPresets[key];
+  const isMeter = preset.mode === "meter";
+
+  document.getElementById("price1").value = preset.price;
+  document.getElementById("cai-inputs").style.display = isMeter ? "none" : "grid";
+  document.getElementById("meter-inputs").style.display = isMeter ? "grid" : "none";
+  document.getElementById("results-cai").style.display = isMeter ? "none" : "grid";
+  document.getElementById("results-meter").style.display = isMeter ? "grid" : "none";
+  document.getElementById("price1-label").textContent = isMeter ? "單價 (元/公尺)" : "單價 (元/才)";
+  document.getElementById("formula-note1").textContent = isMeter
+    ? "金額 = 長度(公尺) × 單價(元/公尺)"
+    : "才數 = 長(cm) × 寬(cm) ÷ 900　｜　面積 = 長(cm) × 寬(cm) ÷ 10000";
+
+  calcBasic();
+}
+
+function calcBasic() {
+  const key = document.getElementById("material1").value;
+  const preset = materialPresets[key];
+  const price = parseFloat(document.getElementById("price1").value) || 0;
+
+  if (preset.mode === "meter") {
+    const lenM = parseFloat(document.getElementById("lenM").value) || 0;
+    const amount = lenM * price;
+    document.getElementById("out-meter1").textContent = fmt(lenM, 2);
+    document.getElementById("out-amount1-meter").textContent = fmt(amount, 0);
+  } else {
+    const len = parseFloat(document.getElementById("len1").value) || 0;
+    const wid = parseFloat(document.getElementById("wid1").value) || 0;
+    const cai = (len * wid) / 900;
+    const area = (len * wid) / 10000;
+    const amount = cai * price;
+
+    document.getElementById("out-cai1").textContent = fmt(cai, 2);
+    document.getElementById("out-area1").textContent = fmt(area, 3);
+    document.getElementById("out-amount1").textContent = fmt(amount, 0);
+  }
+}
+
+function calcRef() {
+  const lenA = parseFloat(document.getElementById("lenA").value) || 0;
+  const widA = parseFloat(document.getElementById("widA").value) || 0;
+  const totalA = parseFloat(document.getElementById("totalA").value) || 0;
+  const lenB = parseFloat(document.getElementById("lenB").value) || 0;
+  const widB = parseFloat(document.getElementById("widB").value) || 0;
+
+  const caiA = (lenA * widA) / 900;
+  const unitPrice = caiA > 0 ? totalA / caiA : 0;
+  const caiB = (lenB * widB) / 900;
+  const totalB = caiB * unitPrice;
+
+  document.getElementById("out-unitprice").textContent = caiA > 0 ? fmt(unitPrice, 2) + " 元/才" : "-";
+  document.getElementById("out-caiB").textContent = fmt(caiB, 2);
+  document.getElementById("out-totalB").textContent = caiA > 0 ? fmt(totalB, 0) : "-";
+}
+
+onMaterialChange();
+calcRef();
+</script>
+</body>
+</html>
